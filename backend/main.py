@@ -1,3 +1,5 @@
+from fastapi.responses import FileResponse
+from pathlib import Path
 import json
 import os
 from typing import List, Literal
@@ -21,7 +23,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
+@app.get("/")
+def serve_frontend():
+    return FileResponse(Path(__file__).resolve().parent.parent / "frontend" / "index.html")
 # --- 1. Request & Structured Response Schemas ---
 
 class AuditRequest(BaseModel):
