@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ConsentGuard | DPDP Privacy Risk Auditor</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --high: #ef4444;
+      --med: #f59e0b;
+      --low: #22c55e;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .container { max-width: 1080px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+    header h1 { margin: 0; font-size: 1.7rem; color: var(--accent); }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 0.95rem; }
+    .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .preset-btn { background: #0ea5e922; border: 1px solid var(--accent); color: var(--accent); padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; }
+    .preset-btn:hover { background: var(--accent); color: #0f172a; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; }
+    @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 12px 0 6px; font-weight: 600; }
+    input[type="text"], select, textarea {
+      width: 100%; background: #0f172a; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px; font-size: 0.92rem;
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    .perm-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 6px; }
+    .perm-item { display: flex; align-items: center; gap: 8px; background: #0f172a; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; font-size: 0.88rem; }
+    .primary-btn {
+      width: 100%; margin-top: 16px; padding: 12px; border: none; border-radius: 10px;
+      background: linear-gradient(135deg, #0284c7, #38bdf8); color: #0f172a; font-weight: 700;
+      font-size: 1rem; cursor: pointer;
+    }
+    .primary-btn:disabled { opacity: 0.6; cursor: wait; }
+    .score-banner { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-radius: 12px; background: #0f172a; border: 1px solid var(--border); margin-bottom: 14px; }
+    .score-num { font-size: 2.3rem; font-weight: 800; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; }
+    .High { background: #ef444428; color: var(--high); border: 1px solid var(--high); }
+    .Medium { background: #f59e0b28; color: var(--med); border: 1px solid var(--med); }
+    .Low { background: #22c55e28; color: var(--low); border: 1px solid var(--low); }
+    .resource-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .resource-box { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .resource-title { font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+    .resource-val { font-size: 0.96rem; font-weight: 700; margin-bottom: 6px; }
+    .info-callout { background: #0f172a; border-left: 3px solid var(--accent); padding: 10px 12px; border-radius: 0 8px 8px 0; margin-top: 10px; font-size: 0.9rem; line-height: 1.5; }
+    h3 { margin: 18px 0 8px; font-size: 1rem; color: var(--accent); }
+    ul, ol { padding-left: 18px; margin: 6px 0; }
+    li { margin-bottom: 8px; font-size: 0.9rem; line-height: 1.5; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 8px; }
+    th, td { border: 1px solid var(--border); padding: 8px; text-align: left; }
+    th { background: #0f172a; color: var(--muted); }
+    .email-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; white-space: pre-wrap; font-size: 0.83rem; color: #e2e8f0; max-height: 200px; overflow-y: auto; }
+    .action-row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    .sec-btn { background: #334155; color: var(--text); border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; }
+    .sec-btn:hover { background: #475569; }
+    .meta { font-size: 0.78rem; color: var(--muted); margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>🛡️ ConsentGuard — DPDP Privacy Risk Auditor</h1>
+        <p>Audit app permissions, battery &amp; data usage, and privacy policies under India's DPDP Act, 2023</p>
+      </div>
+    </header>
+
+    <div class="presets">
+      <button class="preset-btn" onclick="loadPreset('loan')">⚡ Demo 1: Shady Instant Loan App</button>
+      <button class="preset-btn" onclick="loadPreset('flashlight')">🔦 Demo 2: Flashlight Pro (Contacts + Gallery)</button>
+      <button class="preset-btn" onclick="loadPreset('safe')">📝 Demo 3: Offline Notes App</button>
+    </div>
+
+    <div class="grid">
+      <!-- LEFT: INPUT FORM -->
+      <div class="card">
+        <label>App Name</label>
+        <input type="text" id="appName" value="QuickCash Instant Loan" />
+
+        <label>App Category (Stated Purpose)</label>
+        <select id="appCategory">
+          <option>Utility (Flashlight / Calculator / Notes)</option>
+          <option selected>Finance / Loan App</option>
+          <option>E-Commerce / Shopping</option>
+          <option>Social Media</option>
+          <option>Offline Game</option>
+          <option>Health / Fitness</option>
+        </select>
+
+        <label>Requested Permissions</label>
+        <div class="perm-grid" id="permGrid">
+          <label class="perm-item"><input type="checkbox" value="Contacts" checked /> Contacts</label>
+          <label class="perm-item"><input type="checkbox" value="Gallery / Photos" checked /> Gallery / Photos</label>
+          <label class="perm-item"><input type="checkbox" value="SMS" checked /> SMS</label>
+          <label class="perm-item"><input type="checkbox" value="Call Logs" checked /> Call Logs</label>
+          <label class="perm-item"><input type="checkbox" value="Location" checked /> Location</label>
+          <label class="perm-item"><input type="checkbox" value="Camera" /> Camera</label>
+          <label class="perm-item"><input type="checkbox" value="Microphone" /> Microphone</label>
+          <label class="perm-item"><input type="checkbox" value="Storage" /> Storage</label>
+        </div>
+
+        <label>Privacy Policy Text (or upload a .txt file)</label>
+        <input type="file" id="policyFile" accept=".txt" style="margin-bottom:8px; font-size:0.82rem;" onchange="readFile(event)" />
+        <textarea id="policyText">We collect your contact list, gallery photos, SMS messages, call logs, and precise location to evaluate creditworthiness. By installing this app, you agree that we may share your personal data with third-party affiliates, advertising partners, and external recovery agencies. We retain your records indefinitely even after deletion of your account.</textarea>
+
+        <label>Output Language (English / ಕನ್ನಡ / हिन्दी)</label>
+        <select id="language">
+          <option value="English">English</option>
+          <option value="Kannada">ಕನ್ನಡ (Kannada)</option>
+          <option value="Hindi">हिन्दी (Hindi)</option>
+        </select>
+
+        <label>Your Name (for DPDP Erasure Email)</label>
+        <input type="text" id="userName" value="Aarav Kumar" />
+
+        <button class="primary-btn" id="auditBtn" onclick="runAudit()">🔍 Run DPDP Privacy Audit</button>
+      </div>
+
+      <!-- RIGHT: SCOREBOARD & AUDIT OUTPUT -->
+      <div class="card" id="outputCard">
+        <p style="color:var(--muted); text-align:center; margin-top:90px;">
+          Choose a demo preset or permissions, select <b>English / ಕನ್ನಡ / हिन्दी</b>, and click <b>Run DPDP Privacy Audit</b>.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "http://127.0.0.1:8000/audit";
+
+    const UI_LABELS = {
+      English: {
+        scoreTitle: "DPDP Privacy Risk Scoreboard",
+        summaryHead: "🗣️ Plain-Language Summary",
+        listenBtn: "🔊 Listen Step by Step",
+        stopBtn: "⏹ Stop Audio",
+        mismatchHead: "🚨 Step-by-Step Unnecessary Permission Warnings",
+        noMismatch: "✅ All requested permissions match the app's stated purpose.",
+        resourceHead: "🔋 Battery & 📶 Background Mobile Data Consumption",
+        battTitle: "Estimated Battery Drain",
+        dataTitle: "Estimated Mobile Data Usage",
+        mapHead: "🔗 Third-Party Data Sharing Map (DPDP Act)",
+        revokeHead: "🔧 Step-by-Step Guide to Turn Off Permissions",
+        erasureHead: "✉️ One-Click DPDP Data Erasure Request",
+        erasureNote: "Send this formal legal email (DPDP Act Section 12) to ask the company to delete your personal data.",
+        copyBtn: "📋 Copy Erasure Draft",
+        mailBtn: "📧 Open in Email App"
+      },
+      Kannada: {
+        scoreTitle: "DPDP ಗೌಪ್ಯತಾ ಅಪಾಯದ ಸ್ಕೋರ್‌ಬೋರ್ಡ್",
+        summaryHead: "🗣️ ಸರಳ ಕನ್ನಡ ವಿವರಣೆ",
+        listenBtn: "🔊 ಕನ್ನಡದಲ್ಲಿ ಕೇಳಿ (Audio)",
+        stopBtn: "⏹ ನಿಲ್ಲಿಸಿ",
+        mismatchHead: "🚨 ಹಂತ-ಹಂತದ ಅನಗತ್ಯ ಅನುಮತಿ ಎಚ್ಚರಿಕೆಗಳು",
+        noMismatch: "✅ ಈ ಆ್ಯಪ್ ಕೇಳಿರುವ ಎಲ್ಲಾ ಅನುಮತಿಗಳು ಅದರ ಕೆಲಸಕ್ಕೆ ಸರಿಹೊಂದುತ್ತವೆ.",
+        resourceHead: "🔋 ಬ್ಯಾಟರಿ ಮತ್ತು 📶 ಮೊಬೈಲ್ ಡೇಟಾ ಬಳಕೆ",
+        battTitle: "ಅಂದಾಜು ಬ್ಯಾಟರಿ ಬಳಕೆ",
+        dataTitle: "ಅಂದಾಜು ಮೊಬೈಲ್ ಡೇಟಾ ಬಳಕೆ",
+        mapHead: "🔗 ಮೂರನೇ ವ್ಯಕ್ತಿ ಡೇಟಾ ಹಂಚಿಕೆ ವಿವರ (DPDP ಕಾಯ್ದೆ)",
+        revokeHead: "🔧 ಅನುಮತಿಗಳನ್ನು ನಿಲ್ಲಿಸುವ ಹಂತ-ಹಂತದ ಮಾರ್ಗದರ್ಶಿ",
+        erasureHead: "✉️ ಒಂದು-ಕ್ಲಿಕ್ DPDP ಡೇಟಾ ಅಳಿಸುವಿಕೆ (Erasure) ಇಮೇಲ್",
+        erasureNote: "ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಡೇಟಾವನ್ನು ಅಳಿಸಲು ಕಂಪನಿಗೆ ಕಳುಹಿಸಬೇಕಾದ ಕಾನೂನುಬದ್ಧ ಇಮೇಲ್ (DPDP ಕಾಯ್ದೆ ಸೆಕ್ಷನ್ 12) ಕೆಳಗಿದೆ:",
+        copyBtn: "📋 ಇಮೇಲ್ ಕಾಪಿ ಮಾಡಿ",
+        mailBtn: "📧 ಇಮೇಲ್ ಆ್ಯಪ್ ತೆರೆಯಿರಿ"
+      },
+      Hindi: {
+        scoreTitle: "DPDP प्राइवेसी रिस्क स्कोरबोर्ड",
+        summaryHead: "🗣️ सरल हिन्दी सारांश",
+        listenBtn: "🔊 हिन्दी में सुनें (Audio)",
+        stopBtn: "⏹ रोकें",
+        mismatchHead: "🚨 स्टेप-बाय-स्टेप अनावश्यक परमिशन चेतावनियाँ",
+        noMismatch: "✅ इस ऐप द्वारा मांगी गई सभी परमिशन इसके काम के अनुसार ठीक हैं।",
+        resourceHead: "🔋 बैटरी और 📶 बैकग्राउंड मोबाइल डेटा खपत",
+        battTitle: "अनुमानित बैटरी खपत",
+        dataTitle: "अनुमानित मोबाइल डेटा खपत",
+        mapHead: "🔗 थर्ड-पार्टी डेटा शेयरिंग मैप (DPDP अधिनियम)",
+        revokeHead: "🔧 परमिशन बंद करने के स्टेप-बाय-स्टेप तरीके",
+        erasureHead: "✉️ वन-क्लिक DPDP डेटा डिलीट (Erasure) ईमेल",
+        erasureNote: "कंपनी से अपना व्यक्तिगत डेटा हटवाने के लिए यह कानूनी ईमेल (DPDP अधिनियम धारा 12) भेजें:",
+        copyBtn: "📋 ईमेल कॉपी करें",
+        mailBtn: "📧 ईमेल ऐप में खोलें"
+      }
+    };
+
+    const PRESETS = {
+      loan: {
+        name: "QuickCash Instant Loan",
+        category: "Finance / Loan App",
+        perms: ["Contacts", "Gallery / Photos", "SMS", "Call Logs", "Location"],
+        policy: "We collect your contact list, gallery photos, SMS messages, call logs, and precise location to evaluate creditworthiness. By installing this app, you agree that we may share your personal data with third-party affiliates, advertising partners, and external recovery agencies. We retain your records indefinitely even after deletion of your account."
+      },
+      flashlight: {
+        name: "SuperBright Flashlight Pro",
+        category: "Utility (Flashlight / Calculator / Notes)",
+        perms: ["Contacts", "Gallery / Photos", "Location", "Microphone"],
+        policy: "SuperBright Flashlight provides LED light utility. To keep the app free, we collect GPS location, gallery photos, contact lists, and device IDs and share them with third-party ad networks and data brokers for targeted advertising."
+      },
+      safe: {
+        name: "CleanPad Offline Notes",
+        category: "Utility (Flashlight / Calculator / Notes)",
+        perms: ["Storage"],
+        policy: "CleanPad stores all notes locally on your device. We do not collect personal information, do not track your location, and never sell or share data with third parties."
+      }
+    };
+
+    function loadPreset(key) {
+      const p = PRESETS[key];
+      document.getElementById("appName").value = p.name;
+      document.getElementById("appCategory").value = p.category;
+      document.getElementById("policyText").value = p.policy;
+      document.querySelectorAll("#permGrid input[type=checkbox]").forEach(cb => {
+        cb.checked = p.perms.includes(cb.value);
+      });
+    }
+
+    function readFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => { document.getElementById("policyText").value = e.target.result; };
+      reader.readAsText(file);
+    }
+
+    let lastData = null;
+
+    async function runAudit() {
+      const btn = document.getElementById("auditBtn");
+      const out = document.getElementById("outputCard");
+      const perms = Array.from(document.querySelectorAll("#permGrid input:checked")).map(cb => cb.value);
+
+      const payload = {
+        app_name: document.getElementById("appName").value.trim() || "Unknown App",
+        app_category: document.getElementById("appCategory").value,
+        permissions: perms,
+        policy_text: document.getElementById("policyText").value.trim(),
+        language: document.getElementById("language").value,
+        user_name: document.getElementById("userName").value.trim() || "Data Principal"
+      };
+
+      btn.disabled = true;
+      btn.textContent = "⏳ Auditing against DPDP Act...";
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`Server returned ${res.status}`);
+        const data = await res.json();
+        lastData = data;
+        renderResult(data, payload.language);
+      } catch (err) {
+        out.innerHTML = `<p style="color:#ef4444;"><b>Connection Error:</b> ${err.message}.<br/>Make sure FastAPI is running on <code>http://127.0.0.1:8000</code>.</p>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔍 Run DPDP Privacy Audit";
+      }
+    }
+
+    function renderResult(d, lang) {
+      const out = document.getElementById("outputCard");
+      const t = UI_LABELS[lang] || UI_LABELS.English;
+      const color = d.risk_level === "High" ? "var(--high)" : d.risk_level === "Medium" ? "var(--med)" : "var(--low)";
+
+      const mismatchHTML = d.mismatched_permissions.length
+        ? `<ul>${d.mismatched_permissions.map(m => `<li>⚠️ ${m}</li>`).join("")}</ul>`
+        : `<p style="color:var(--low); font-size:0.9rem;">${t.noMismatch}</p>`;
+
+      const mapRows = d.data_sharing_map.map(row => `
+        <tr>
+          <td><b>${row.entity_type}</b></td>
+          <td>${row.data_shared}</td>
+          <td>${row.dpdp_clause}</td>
+          <td><span class="badge ${row.risk_level}">${row.risk_level}</span></td>
+        </tr>
+      `).join("");
+
+      const revSteps = d.revocation_steps.map(s => `<li>${s}</li>`).join("");
+
+      out.innerHTML = `
+        <div class="score-banner">
+          <div>
+            <div style="font-size:0.85rem; color:var(--muted);">${t.scoreTitle}</div>
+            <div class="score-num" style="color:${color}">${d.risk_score}<span style="font-size:1rem; color:var(--muted)">/100</span></div>
+          </div>
+          <span class="badge ${d.risk_level}">${d.risk_level} Risk</span>
+        </div>
+
+        <h3>${t.summaryHead}</h3>
+        <p style="font-size:0.93rem; line-height:1.5; margin-top:4px;">${d.plain_summary}</p>
+        <div class="action-row">
+          <button class="sec-btn" onclick="speakReport()">${t.listenBtn}</button>
+          <button class="sec-btn" onclick="stopAudio()">${t.stopBtn}</button>
+        </div>
+
+        <h3>${t.mismatchHead}</h3>
+        ${mismatchHTML}
+
+        <h3>${t.resourceHead}</h3>
+        <div class="resource-grid">
+          <div class="resource-box">
+            <div class="resource-title">${t.battTitle}</div>
+            <div class="resource-val">${d.battery_drain_estimate}</div>
+            <span class="badge ${d.battery_impact_level}">${d.battery_impact_level}</span>
+          </div>
+          <div class="resource-box">
+            <div class="resource-title">${t.dataTitle}</div>
+            <div class="resource-val">${d.data_usage_estimate}</div>
+            <span class="badge ${d.data_usage_level}">${d.data_usage_level}</span>
+          </div>
+        </div>
+        <div class="info-callout">${d.resource_consumption_note}</div>
+
+        <h3>${t.mapHead}</h3>
+        <table>
+          <thead><tr><th>Entity</th><th>Data Shared</th><th>DPDP Standard</th><th>Risk</th></tr></thead>
+          <tbody>${mapRows}</tbody>
+        </table>
+
+        <h3>${t.revokeHead}</h3>
+        <ol>${revSteps}</ol>
+
+        <h3>${t.erasureHead}</h3>
+        <p style="font-size:0.86rem; color:var(--muted); margin:4px 0 8px;">${t.erasureNote}</p>
+        <div class="email-box" id="erasureBox">Subject: ${d.erasure_email_subject}\n\n${d.erasure_email_body}</div>
+        <div class="action-row">
+          <button class="sec-btn" onclick="copyEmail()">${t.copyBtn}</button>
+          <button class="sec-btn" onclick="openMailto()">${t.mailBtn}</button>
+        </div>
+        <div class="meta">Engine: ${d.engine_mode}</div>
+      `;
+    }
+
+    function copyEmail() {
+      const text = document.getElementById("erasureBox").innerText;
+      navigator.clipboard.writeText(text);
+      alert("DPDP Data Erasure request copied!");
+    }
+
+    function openMailto() {
+      if (!lastData) return;
+      const subject = encodeURIComponent(lastData.erasure_email_subject);
+      const body = encodeURIComponent(lastData.erasure_email_body);
+      window.location.href = `mailto:dpo@example.com?subject=${subject}&body=${body}`;
+    }
+
+let activeAudios = [];
+    let speakRequestId = 0;
+
+    function stopAudio() {
+      speakRequestId++;
+      activeAudios.forEach(a => {
+        a.pause();
+        a.currentTime = 0;
+      });
+      activeAudios = [];
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+
+      const btn = document.querySelector('button[onclick="speakReport()"]');
+      if (btn) {
+        btn.disabled = false;
+        if (btn.dataset.origText) btn.textContent = btn.dataset.origText;
+      }
+    }
+
+    function speakOfflineFallback(fullText, lang, btn) {
+      if (!window.speechSynthesis) {
+        stopAudio();
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(fullText);
+      utter.lang = lang === "Kannada" ? "kn-IN" : lang === "Hindi" ? "hi-IN" : "en-IN";
+      if (btn) {
+        btn.textContent = "🔊 Playing (Offline)...";
+        btn.disabled = false;
+      }
+      utter.onend = () => stopAudio();
+      utter.onerror = () => stopAudio();
+      window.speechSynthesis.speak(utter);
+    }
+
+    async function speakReport() {
+      if (!lastData) return;
+      stopAudio();
+      const myRequestId = speakRequestId;
+
+      const btn = document.querySelector('button[onclick="speakReport()"]');
+      if (btn) {
+        if (!btn.dataset.origText) btn.dataset.origText = btn.textContent;
+        btn.textContent = "⏳ Loading...";
+        btn.disabled = true;
+      }
+
+      const lang = document.getElementById("language").value;
+      const fullText = [
+        lastData.plain_summary,
+        ...lastData.mismatched_permissions,
+        lastData.resource_consumption_note
+      ].join(". ");
+
+      try {
+        const res = await fetch("http://127.0.0.1:8000/speak", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: fullText, language: lang })
+        });
+        if (!res.ok || myRequestId !== speakRequestId) {
+          speakOfflineFallback(fullText, lang, btn);
+          return;
+        }
+
+        const blob = await res.blob();
+        if (myRequestId !== speakRequestId) return;
+
+        const audio = new Audio(URL.createObjectURL(blob));
+        activeAudios.push(audio);
+
+        if (btn) {
+          btn.textContent = "🔊 Playing...";
+          btn.disabled = false;
+        }
+        audio.onended = () => stopAudio();
+        audio.play();
+      } catch (err) {
+        if (myRequestId !== speakRequestId) return;
+        speakOfflineFallback(fullText, lang, btn);
+      }
+    }
+  </script>
+</body>
+</html>
